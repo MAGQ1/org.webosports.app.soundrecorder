@@ -42,7 +42,8 @@
   corners painted over it (`PanelShape.qml`) to show what the panel hides.
   The recording is a real one, from the build host's microphone through Qt
   Multimedia, into `build/test-output/recordings` (removed after); it is
-  skipped on a host without one.
+  skipped on a host without one. The microphone has to be closed before and
+  after it.
 
 luneos-components needs its desktop build (`CONFIG+=desktop`), with the
 LuneOS.Components plugin: its `image://artwork` provider draws the app's

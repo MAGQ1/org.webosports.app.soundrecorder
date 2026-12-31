@@ -43,6 +43,8 @@ Item {
     readonly property bool recording: !!mediaRecorder && mediaRecorder.recorderState === MediaRecorder.RecordingState
     readonly property bool paused: !!mediaRecorder && mediaRecorder.recorderState === MediaRecorder.PausedState
     readonly property bool active: recording || paused
+    // Whether the app is using the microphone.
+    readonly property bool microphoneOpen: !!session.item && session.item.audioInput !== null
     // How long the current recording has run, in ms.
     readonly property real duration: mediaRecorder ? mediaRecorder.duration : 0
 
@@ -118,8 +120,9 @@ Item {
         mediaRecorder.mediaFormat = mf;
         mediaRecorder.quality = quality;
         mediaRecorder.audioChannelCount = channels;
-        session.item.audioInput.device = inputDevice();
-        session.item.audioInput.volume = inputVolume;
+        session.item.microphone.device = inputDevice();
+        session.item.microphone.volume = inputVolume;
+        session.item.audioInput = session.item.microphone;
 
         currentPath = path;
         mediaRecorder.outputLocation = "file://" + path;
@@ -149,6 +152,13 @@ Item {
     property real lastDuration: 0
     property bool stopping: false
 
+    // A session with an audio input listens to it, recording or not: the
+    // microphone would be in use for as long as the app is open.
+    function closeMicrophone() {
+        if (!active && session.item)
+            session.item.audioInput = null;
+    }
+
     function reset() {
         session.active = false;
         session.active = true;
@@ -167,13 +177,17 @@ Item {
         id: session
 
         sourceComponent: CaptureSession {
-            audioInput: AudioInput {}
+            // The session's audioInput while recording only, see closeMicrophone().
+            readonly property AudioInput microphone: AudioInput {}
 
             recorder: MediaRecorder {
                 onDurationChanged: function(ms) { if (ms > 0) engine.lastDuration = ms; }
 
                 onRecorderStateChanged: {
-                    if (recorderState !== MediaRecorder.StoppedState || engine.currentPath === "")
+                    if (recorderState !== MediaRecorder.StoppedState)
+                        return;
+                    Qt.callLater(engine.closeMicrophone);
+                    if (engine.currentPath === "")
                         return;
                     var path = engine.currentPath;
                     engine.currentPath = "";

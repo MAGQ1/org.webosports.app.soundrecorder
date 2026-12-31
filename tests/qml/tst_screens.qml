@@ -454,10 +454,12 @@ TestCase {
             skip("no microphone on this host");
         app.recordingsPath = dir;
         app.fileOps.rootPath = dir;
+        verify(!app.recorder.microphoneOpen, "the microphone is open before recording");
         verify(app.startRecording(), app.notice);
         tryVerify(function() { return app.recorder.active || app.recorder.error !== ""; }, 5000, "recording");
         if (!app.recorder.active)
             skip("the host's recorder did not start: " + app.recorder.error);
+        verify(app.recorder.microphoneOpen, "the microphone is closed while recording");
         wait(1200);
         var button = findChild(page(), "recordButton");
         onScreen(button, "the stop button");
@@ -472,9 +474,11 @@ TestCase {
         shotOf(dash, "dashboard");
         app.recorder.pause();
         tryVerify(function() { return app.recorder.paused; }, 3000, "paused");
+        verify(app.recorder.microphoneOpen, "the microphone is closed while paused");
         shot("recording-paused");
         app.recorder.stop();
         tryVerify(function() { return !app.recorder.active; }, 5000, "stopped");
+        tryVerify(function() { return !app.recorder.microphoneOpen; }, 1000, "the microphone stays open after recording");
         wait(300);
     }
 
